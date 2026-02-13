@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockPulse — Sales & Stock Dashboard</title>
+
+    <!-- Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+    <!-- Phosphor Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/fill/style.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/bold/style.css"/>
+
+    <link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ═══════  SIDEBAR  ═══════ -->
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <div class="brand-icon"><i class="ph-fill ph-chart-pie-slice"></i></div>
+        <span class="brand-text">StockPulse</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-page="dashboard">
+            <i class="ph ph-squares-four"></i><span>Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-page="stock">
+            <i class="ph ph-package"></i><span>Stock Management</span>
+        </a>
+        <a href="#" class="nav-item" data-page="sales">
+            <i class="ph ph-receipt"></i><span>Sales Management</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="ws-indicator" id="ws-status">
+            <span class="ws-dot"></span>
+            <span class="ws-label">Connecting…</span>
+        </div>
+    </div>
+</aside>
+
+<!-- Mobile overlay -->
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+<!-- ═══════  MAIN  ═══════ -->
+<main class="main-content">
+
+    <!-- Top bar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">
+                <i class="ph ph-list"></i>
+            </button>
+            <div>
+                <h1 class="page-title" id="page-title">Dashboard</h1>
+                <p class="page-subtitle" id="page-subtitle">Real-time sales & stock intelligence</p>
+            </div>
+        </div>
+        <div class="topbar-right">
+            <div class="live-badge" id="live-badge"><span class="live-dot"></span> LIVE</div>
+        </div>
+    </header>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: DASHBOARD
+         ══════════════════════════════════════════ -->
+    <section class="page" id="page-dashboard">
+
+        <!-- KPI Strip -->
+        <div class="kpi-strip">
+            <div class="kpi-card">
+                <div class="kpi-inner revenue">
+                    <div class="kpi-top">
+                        <span class="kpi-label">Total Revenue</span>
+                        <div class="kpi-icon-wrap revenue"><i class="ph-fill ph-currency-dollar"></i></div>
+                    </div>
+                    <div class="kpi-value" id="kpi-revenue">—</div>
+                    <div class="kpi-sub">All-time earnings</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-inner sales">
+                    <div class="kpi-top">
+                        <span class="kpi-label">Total Sales</span>
+                        <div class="kpi-icon-wrap sales"><i class="ph-fill ph-shopping-cart"></i></div>
+                    </div>
+                    <div class="kpi-value" id="kpi-sales-count">—</div>
+                    <div class="kpi-sub">Transactions recorded</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-inner top">
+                    <div class="kpi-top">
+                        <span class="kpi-label">Top Product</span>
+                        <div class="kpi-icon-wrap top"><i class="ph-fill ph-trophy"></i></div>
+                    </div>
+                    <div class="kpi-value" id="kpi-top-product">—</div>
+                    <div class="kpi-sub">Best seller by quantity</div>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-inner alerts">
+                    <div class="kpi-top">
+                        <span class="kpi-label">Low Stock</span>
+                        <div class="kpi-icon-wrap alerts"><i class="ph-fill ph-warning"></i></div>
+                    </div>
+                    <div class="kpi-value" id="kpi-low-stock-count">0</div>
+                    <div class="kpi-sub">Items below threshold</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-head">
+                    <div><h3 class="card-title">Revenue by Product</h3><p class="card-desc">Total sales value</p></div>
+                    <div class="card-badge blue"><i class="ph ph-chart-bar"></i></div>
+                </div>
+                <div class="card-body"><canvas id="salesChart"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <div><h3 class="card-title">Stock Levels</h3><p class="card-desc">Current inventory</p></div>
+                    <div class="card-badge green"><i class="ph ph-package"></i></div>
+                </div>
+                <div class="card-body"><canvas id="stockChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Bottom row: Alerts + Recent Sales -->
+        <div class="grid-1-2">
+            <div class="card">
+                <div class="card-head">
+                    <div><h3 class="card-title">Low Stock Alerts</h3><p class="card-desc">Products below 5 units</p></div>
+                    <div class="card-badge amber"><i class="ph ph-warning"></i></div>
+                </div>
+                <div class="card-body" id="low-stock-alerts">
+                    <div class="empty-state"><i class="ph ph-spinner-gap spin"></i> Loading…</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-head">
+                    <div><h3 class="card-title">Recent Transactions</h3><p class="card-desc">Last 10 sales</p></div>
+                    <div class="card-badge purple"><i class="ph ph-receipt"></i></div>
+                </div>
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Total</th><th>Date</th></tr></thead>
+                        <tbody id="sales-table-body">
+                            <tr><td colspan="5" class="empty-cell">Loading…</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: STOCK MANAGEMENT
+         ══════════════════════════════════════════ -->
+    <section class="page hidden" id="page-stock">
+
+        <div class="grid-2">
+            <!-- Add Product -->
+            <div class="card">
+                <div class="card-head">
+                    <div><h3 class="card-title">Add Product</h3><p class="card-desc">New product or increase existing stock</p></div>
+                    <div class="card-badge green"><i class="ph ph-plus-circle"></i></div>
+                </div>
+                <div class="card-body">
+                    <form id="form-add-stock" autocomplete="off">
+                        <div class="form-group">
+                            <label class="form-label">Product Name</label>
+                            <input type="text" class="form-input" id="stock-product-name" placeholder="e.g. Laptop" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Quantity</label>
+                            <input type="number" class="form-input" id="stock-quantity" placeholder="e.g. 50" min="1" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary"><i class="ph ph-plus"></i> Add to Stock</button>
+                    </form>
+                    <div id="stock-add-msg" class="form-msg"></div>
+                </div>
+            </div>
+
+            <!-- Update Stock -->
+            <div class="card">
+                <div class="card-head">
+                    <div><h3 class="card-title">Update Quantity</h3><p class="card-desc">Set absolute quantity for a product</p></div>
+                    <div class="card-badge blue"><i class="ph ph-pencil-simple"></i></div>
+                </div>
+                <div class="card-body">
+                    <form id="form-update-stock" autocomplete="off">
+                        <div class="form-group">
+                            <label class="form-label">Select Product</label>
+                            <select class="form-input" id="stock-update-select" required>
+                                <option value="">-- Choose a product --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">New Quantity</label>
+                            <input type="number" class="form-input" id="stock-update-qty" placeholder="e.g. 25" min="0" required>
+                        </div>
+                        <button type="submit" class="btn btn-blue"><i class="ph ph-arrow-clockwise"></i> Update Stock</button>
+                    </form>
+                    <div id="stock-update-msg" class="form-msg"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stock Table -->
+        <div class="card">
+            <div class="card-head">
+                <div><h3 class="card-title">Current Inventory</h3><p class="card-desc">All products in stock</p></div>
+                <div class="card-badge green"><i class="ph ph-database"></i></div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>ID</th><th>Product</th><th>Quantity</th><th>Status</th></tr></thead>
+                    <tbody id="stock-table-body">
+                        <tr><td colspan="4" class="empty-cell">Loading…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════
+         PAGE: SALES MANAGEMENT
+         ══════════════════════════════════════════ -->
+    <section class="page hidden" id="page-sales">
+
+        <div class="grid-2">
+            <!-- Add Sale -->
+            <div class="card">
+                <div class="card-head">
+                    <div><h3 class="card-title">Record a Sale</h3><p class="card-desc">Add a new sales transaction</p></div>
+                    <div class="card-badge purple"><i class="ph ph-shopping-cart"></i></div>
+                </div>
+                <div class="card-body">
+                    <form id="form-add-sale" autocomplete="off">
+                        <div class="form-group">
+                            <label class="form-label">Product</label>
+                            <select class="form-input" id="sale-product" required>
+                                <option value="">-- Choose a product --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Quantity</label>
+                            <input type="number" class="form-input" id="sale-quantity" placeholder="e.g. 3" min="1" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Unit Price ($)</label>
+                            <input type="number" class="form-input" id="sale-price" placeholder="e.g. 12.50" min="0.01" step="0.01" required>
+                        </div>
+                        <button type="submit" class="btn btn-purple"><i class="ph ph-receipt"></i> Record Sale</button>
+                    </form>
+                    <div id="sale-add-msg" class="form-msg"></div>
+                </div>
+            </div>
+
+            <!-- Sale Summary -->
+            <div class="card">
+                <div class="card-head">
+                    <div><h3 class="card-title">Quick Stats</h3><p class="card-desc">At a glance</p></div>
+                    <div class="card-badge blue"><i class="ph ph-chart-line-up"></i></div>
+                </div>
+                <div class="card-body">
+                    <div class="stat-rows" id="sale-stats">
+                        <div class="stat-row">
+                            <span class="stat-label"><i class="ph ph-currency-dollar"></i> Total Revenue</span>
+                            <span class="stat-value" id="stat-revenue">—</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label"><i class="ph ph-receipt"></i> Total Transactions</span>
+                            <span class="stat-value" id="stat-count">—</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label"><i class="ph ph-trophy"></i> Top Product</span>
+                            <span class="stat-value" id="stat-top">—</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sales History Table -->
+        <div class="card">
+            <div class="card-head">
+                <div><h3 class="card-title">Sales History</h3><p class="card-desc">All transactions</p></div>
+                <div class="card-badge purple"><i class="ph ph-clock-counter-clockwise"></i></div>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>#</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th><th>Date</th></tr></thead>
+                    <tbody id="all-sales-table-body">
+                        <tr><td colspan="6" class="empty-cell">Loading…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<!-- Socket.IO -->
+<script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.8.1/dist/socket.io.min.js"></script>
+<!-- App logic -->
+<script src="js/main.js"></script>
+</body>
+</html>

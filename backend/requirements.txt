@@ -1,0 +1,11 @@
+# requirements.txt — Python Dependencies
+# Install with:  pip install -r requirements.txt
+
+Flask==3.1.0
+flask-cors==5.0.1
+flask-socketio==5.5.1
+
+# SocketIO async transport (threading mode — best compatibility)
+# For production you can switch to eventlet or gevent:
+#   eventlet==0.37.0
+#   gevent==24.11.1
