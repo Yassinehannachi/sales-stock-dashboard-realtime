@@ -56,9 +56,14 @@ from flask_cors import CORS
 from flask_socketio import SocketIO
 
 from config import Config
-from models.database import init_db
-from services import stock_service, sales_service, kpi_service
-from sockets.realtime import init_socketio, broadcast_sale_added, broadcast_stock_updated
+from data.models.database import init_db
+from data.repositories.stock_repository import StockRepository
+from data.repositories.sale_repository import SaleRepository
+from business.stock_service import StockService
+from business.sales_service import SalesService
+from business import kpi_service
+from events.event_bus import get_event_bus
+from events.realtime import init_socketio, register_realtime_observers
 
 # ──────────────────────────────────────────────
 # Application & Extension Setup
@@ -78,6 +83,15 @@ socketio = SocketIO(app, cors_allowed_origins="*", async_mode="threading")
 
 # Register WebSocket event handlers
 init_socketio(socketio)
+
+# Composition root (Dependency Injection wiring)
+event_bus = get_event_bus()
+register_realtime_observers(event_bus)
+
+stock_repository = StockRepository()
+sale_repository = SaleRepository()
+stock_service = StockService(stock_repository, event_bus)
+sales_service = SalesService(stock_repository, sale_repository, event_bus)
 
 # ──────────────────────────────────────────────
 # Database — create tables on first run
@@ -127,10 +141,6 @@ def api_add_stock():
     quantity = data.get("quantity", 0)
     body, status = stock_service.add_product(product_name, quantity)
 
-    # If the product was successfully added / updated, broadcast the change
-    if status == 201:
-        broadcast_stock_updated(body.get("stock", {}))
-
     return jsonify(body), status
 
 
@@ -144,9 +154,6 @@ def api_update_stock(stock_id):
     data = request.get_json(force=True)
     quantity = data.get("quantity", 0)
     body, status = stock_service.update_product(stock_id, quantity)
-
-    if status == 200:
-        broadcast_stock_updated(body.get("stock", {}))
 
     return jsonify(body), status
 
@@ -176,9 +183,6 @@ def api_add_sale():
     unit_price = data.get("unit_price", 0)
     body, status = sales_service.create_sale(product_name, quantity, unit_price)
 
-    if status == 201:
-        broadcast_sale_added(body.get("sale", {}))
-
     return jsonify(body), status
 
 
@@ -202,19 +206,8 @@ def api_get_kpi():
 @app.route("/api/stock/delete/<int:stock_id>", methods=["DELETE"])
 def api_delete_stock(stock_id):
     """Remove a product from the stock table entirely."""
-    from models.stock import get_stock_by_id
-    from models.database import get_db
-
-    product = get_stock_by_id(stock_id)
-    if not product:
-        return jsonify({"error": "Product not found."}), 404
-
-    db = get_db()
-    db.execute("DELETE FROM stock WHERE id = ?", (stock_id,))
-    db.commit()
-
-    broadcast_stock_updated({"id": stock_id, "deleted": True})
-    return jsonify({"message": f"Product #{stock_id} deleted."}), 200
+    body, status = stock_service.delete_product(stock_id)
+    return jsonify(body), status
 
 
 # ══════════════════════════════════════════════
